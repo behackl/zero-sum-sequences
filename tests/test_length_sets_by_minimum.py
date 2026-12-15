@@ -69,6 +69,32 @@ def test_zero_bound_and_empty_catalogue():
     }
 
 
+def test_fixed_support_under_nontrivial_group():
+    atoms = catalogue(4).restrict(support=[(2,)])
+    assert atoms.length_sets_by_minimum(3, symmetry=True) == atoms.length_sets_by_minimum(3)
+
+
+def test_final_layer_releases_completed_sizes():
+    from zero_sum_sequences._length_sets import _Search
+
+    atoms = catalogue(2, 2, 4)
+    search = _Search(atoms, 2, atoms.space.automorphism_group())
+    result = search.run(2)
+    assert len(result[2]) == 10
+    # Products of two atoms here cover every size from 4 through 12.
+    # After processing size 4 only strictly smaller remainders can remain.
+    assert max(search.memo) < 4
+    for lengths, sequence in result[2].items():
+        assert sequence.length_set() == lengths
+
+
+def test_last_layer_and_intermediate_layer_have_identical_witnesses():
+    atoms = catalogue(2, 4)
+    short = atoms.length_sets_by_minimum(3, symmetry=True)
+    long = atoms.length_sets_by_minimum(4, symmetry=True)
+    assert short == {k: long[k] for k in short}
+
+
 def test_cache_eviction_preserves_results(monkeypatch):
     from zero_sum_sequences import _length_sets
 

@@ -195,9 +195,9 @@ class AtomCatalogue(Generic[Element]):
         With ``symmetry=True``, identify products under the automorphism
         group of the space when available. An explicit automorphism group
         can also be supplied. The catalogue must be closed under the group.
-        By default no symmetry is used. The search stores a length set per
-        distinct product and remainder (up to symmetry) and is intended for
-        small groups and bounds.
+        By default no symmetry is used. The search batches products by
+        number of terms and shares results for common remainders. Even
+        with symmetry, large groups or bounds can require substantial memory.
 
         Examples
         --------

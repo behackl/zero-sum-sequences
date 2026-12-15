@@ -71,11 +71,16 @@ The search extends products, not tuples of factors. Every prefix of a
 shortest factorization is itself shortest, so only products with minimum
 $k-1$ need to be extended by one atom for layer $k$. With symmetry,
 extending one representative by **all** atoms covers the entire orbit
-because the catalogue is closed under the group. The search shares
-length sets of remainders across all products. This saves repeated work
-but requires memory for the distinct products and remainders. For a
-restricted support, use a subgroup preserving the catalogue or leave
-symmetry off.
+because the catalogue is closed under the group. For a restricted
+support, use a subgroup preserving the catalogue or leave symmetry off.
+
+Within a layer the search groups products by number of terms, which
+automorphisms preserve. It only has to remove duplicates within each
+batch. The final layer runs from the longest sequences to the shortest:
+once a batch is finished, no remaining product can have a remainder that
+long. This lets the search release cached length sets as it goes. Memory
+still depends on the sizes of the batches, the preceding layer and the
+shared remainders.
 
 ## Save individual cache queries
 

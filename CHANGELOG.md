@@ -14,8 +14,8 @@ minor releases may contain breaking changes; they are listed first.
   introduces the package.
 - `AtomCatalogue.length_sets_by_minimum(bound, symmetry=False)` enumerates
   distinct length sets through a given minimum, with a shortest example
-  for each. The search shares remainders across products and can identify
-  products up to automorphism.
+  for each. The search batches products by number of terms, shares
+  remainders across products and can identify products up to automorphism.
 
 ## [0.3.2] - 2026-11-17
 
