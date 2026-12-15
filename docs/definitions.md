@@ -99,10 +99,13 @@ representative** selects one element from an orbit.
 Queries whose answer depends on the group, such as orbits,
 representatives, and transporters, take `group=`; it defaults to the
 automorphism group of the space. Queries that use symmetry only to save
-work take `symmetry=`, and their results do not depend on it: `True` uses
+work take `symmetry=`: `True` uses
 the space's automorphism group when one is available, `False` disables
-the reduction, and an explicit group is used as given. The zero-sum
-constants default to `True`, the factorization cache to `False`.
+the reduction, and an explicit group is used as given. Zero-sum constants
+use `True` by default. The factorization cache and
+{py:meth}`~zero_sum_sequences.AtomCatalogue.length_sets_by_minimum` default
+to `False`. In the latter search, symmetry can change which shortest
+example is returned, but not its number of terms or the length sets found.
 
 With symmetry reduction, the extremal sequences returned for a zero-sum
 constant are representatives, not necessarily the complete list. The

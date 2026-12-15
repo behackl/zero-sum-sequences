@@ -29,6 +29,10 @@ doctest builder; see `docs/README.md`.
 - **`test_coordinate_oracle.py`** independently computes sums and enumerates
   sequences in cyclic coordinates. Its mathematical ground truth does not use
   package sequence predicates. Larger invariant cases complement that oracle.
+- **`test_length_sets_by_minimum.py`** compares the batch search with all
+  unordered atom products through small bounds and the single-sequence
+  solver. It checks shortest examples, symmetry, restricted catalogues,
+  cache eviction, and release of completed batches.
 - **`test_generic_parents.py` and `test_orbits_sage.py`** cover native Sage parents
   and are skipped when Sage is unavailable.
 

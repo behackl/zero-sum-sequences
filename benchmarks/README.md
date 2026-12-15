@@ -1,8 +1,8 @@
 # Factorization benchmark corpus
 
 The benchmark corpus is shared by the test suite and timing runner. It
-separates input size from combinatorial difficulty and checks the sole
-supported memoized factorization implementation.
+separates input size from combinatorial difficulty and checks the
+single-sequence factorization solver.
 
 | Case | Tier | Terms | Expected length set |
 |---|---|---:|---|
@@ -30,6 +30,43 @@ Run:
 ```console
 python -m benchmarks.benchmark_factorization --enumerate
 ```
+
+## Length sets by minimum
+
+Run the batch search in a fresh process for each bound so that peak memory
+does not include other benchmarks. From the repository root on macOS or
+Linux:
+
+```sh
+for bound in 3 4; do
+    uv run --locked python - "$bound" <<'PY'
+import resource
+import sys
+import time
+
+from zero_sum_sequences import AdditiveSequenceSpace, FiniteAdditiveGroup
+
+start = time.perf_counter()
+S = AdditiveSequenceSpace(FiniteAdditiveGroup.cyclic_product(2, 6))
+atoms = S.enumerate_atom_catalogue()
+layers = atoms.length_sets_by_minimum(int(sys.argv[1]), symmetry=True)
+elapsed = time.perf_counter() - start
+rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+peak_mb = rss * (1 if sys.platform == "darwin" else 1024) / 1e6
+print(f"bound {sys.argv[1]}: {elapsed:.2f} s, {peak_mb:.0f} MB peak RSS")
+
+# Check examples separately, outside the measurement.
+for examples in layers.values():
+    for lengths, sequence in examples.items():
+        assert sequence.length_set(atom_catalogue=atoms) == lengths
+PY
+done
+```
+
+The timing includes catalogue and automorphism group construction.
+Checking examples verifies realizability, not completeness. The small
+exhaustive comparisons in `tests/test_length_sets_by_minimum.py` check
+both coverage and minimality of the example sizes.
 
 ## Operations benchmark
 

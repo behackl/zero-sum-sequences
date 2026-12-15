@@ -15,6 +15,10 @@ complete and what is feasible.
 - **Catalogues you pass** to factorization queries must contain every atom
   dividing the sequence, as the full catalogue and catalogues of a support
   $G_0$ for sequences over $G_0$ do.
+- **Length sets by minimum** use the catalogue both to generate products
+  and to factor them. Use a complete catalogue for the desired support.
+  Filtering out individual atoms can remove products *and* remove lengths
+  from the products that remain. The search does not detect missing atoms.
 
 If the available atoms provably cannot factor a zero-sum sequence,
 queries raise an error rather than answer. Missing lengths in a length
@@ -43,6 +47,29 @@ group, and a catalogue must fit in memory. A
 Factorizations get expensive with the length and multiplicities of the
 sequence, not with the group. Zero-sum constants search all sequences
 avoiding the condition, up to symmetry, and grow quickly with the order.
+
+## Enumerating length sets by minimum
+
+{py:meth}`~zero_sum_sequences.AtomCatalogue.length_sets_by_minimum` bounds
+the **fewest factors** in a product, not the number of terms or the largest
+factorization length. A single run returns every layer through the bound.
+Use the [family search](how-to/families.md#distinct-length-sets-by-minimum)
+when one shortest example per length set suffices.
+
+The cost of extending layer $k-1$ is driven by the number of distinct
+**products** in that layer, not by the number of distinct length sets.
+With $r$ product representatives and $a$ catalogue atoms, the search
+considers $ra$ extensions before removing duplicates. With `symmetry=True`
+it identifies automorphic products before solving them. It also reuses
+results for their common remainders. The symmetry tables and remainder
+cache are local to the call; separate calls start over.
+
+For example, over $C_2\oplus C_6$ (252 atoms, 12 automorphisms), a run
+through minimum 3 took 0.6 s and 41 MB; through minimum 4 it took 14 s and
+123 MB. These are separate runs with symmetry enabled on an Apple M4
+(Python 3.13, including catalogue construction, peak process memory).
+See the [benchmark instructions](https://github.com/behackl/zero-sum-sequences/blob/main/benchmarks/README.md#length-sets-by-minimum)
+to reproduce the measurements.
 
 ## Symmetry
 

@@ -186,18 +186,35 @@ class AtomCatalogue(Generic[Element]):
     ) -> dict[int, dict[frozenset[int], AdditiveSequence[Element]]]:
         """All length sets with minimum at most ``bound``, with examples.
 
-        ``result[k]`` maps each length set with minimum ``k`` to a sequence
-        realizing it with as few terms as possible. The empty sequence has
-        length set ``{0}``. As elsewhere, the atom ``0`` is excluded.
-        Both products and their factorizations use only catalogue atoms:
-        use a complete catalogue for the support of interest.
+        Parameters
+        ----------
+        bound : int
+            Nonnegative upper bound on the minimum factorization length.
+            Other lengths in the same set may exceed this bound.
+        symmetry : bool or AutomorphismGroup, optional
+            By default no symmetry is used. True identifies products under
+            the automorphism group of the space when available. An explicit
+            group is used as given. The catalogue must be closed under the
+            group used.
 
-        With ``symmetry=True``, identify products under the automorphism
-        group of the space when available. An explicit automorphism group
-        can also be supplied. The catalogue must be closed under the group.
-        By default no symmetry is used. The search batches products by
-        number of terms and shares results for common remainders. Even
-        with symmetry, large groups or bounds can require substantial memory.
+        Returns
+        -------
+        dict
+            For every ``k`` from zero through ``bound``, ``result[k]`` maps each
+            distinct length set with minimum ``k`` (a frozenset) to a sequence
+            realizing it with as few terms as possible. Ties may be resolved
+            differently with symmetry. Layer zero maps ``{0}`` to the empty
+            sequence.
+
+        Notes
+        -----
+        Both products and their factorizations use only catalogue atoms.
+        Use a complete catalogue for the support of interest. As elsewhere,
+        the one-term atom ``0`` is excluded.
+
+        The search batches products by number of terms and shares results
+        for common remainders within this call. Even with symmetry, large
+        groups or bounds can require substantial memory.
 
         Examples
         --------

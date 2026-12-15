@@ -1,4 +1,16 @@
-"""Exhaustive length sets by minimum, sharing remainders across products."""
+"""Exhaustive length sets by minimum, sharing remainders across products.
+
+Keep two different gradings: k is the minimum number of factors, while
+size counts terms. Extending shortest factorizations builds the layers
+by k; grouping by size bounds the lifetime of duplicate and remainder
+tables in the last layer. A remainder need not have minimum k - 1, so
+the length DP computes all lengths, independently of this pruning.
+
+Products and remainders share one packed multiplicity layout. Orbit
+representatives minimize the packed integer, not the public sequence
+ordering. Two products have the same representative exactly when they
+are in the same orbit. The representative itself is a valid example.
+"""
 
 from __future__ import annotations
 
