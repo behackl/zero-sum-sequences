@@ -12,6 +12,10 @@ minor releases may contain breaking changes; they are listed first.
 - A `CITATION.cff` and a "Citing" section in the README and the references
   page. They point to the companion article (arXiv:2611.21699), which
   introduces the package.
+- `AtomCatalogue.length_sets_by_minimum(bound, symmetry=False)` enumerates
+  distinct length sets through a given minimum, with a shortest example
+  for each. The search shares remainders across products and can identify
+  products up to automorphism.
 
 ## [0.3.2] - 2026-11-17
 

@@ -181,6 +181,42 @@ class AtomCatalogue(Generic[Element]):
             and (max_length is None or len(atom) <= max_length)
         )
 
+    def length_sets_by_minimum(
+        self, bound: int, *, symmetry=False
+    ) -> dict[int, dict[frozenset[int], AdditiveSequence[Element]]]:
+        """All length sets with minimum at most ``bound``, with examples.
+
+        ``result[k]`` maps each length set with minimum ``k`` to a sequence
+        realizing it with as few terms as possible. The empty sequence has
+        length set ``{0}``. As elsewhere, the atom ``0`` is excluded.
+        Both products and their factorizations use only catalogue atoms:
+        use a complete catalogue for the support of interest.
+
+        With ``symmetry=True``, identify products under the automorphism
+        group of the space when available. An explicit automorphism group
+        can also be supplied. The catalogue must be closed under the group.
+        By default no symmetry is used. The search stores a length set per
+        distinct product and remainder (up to symmetry) and is intended for
+        small groups and bounds.
+
+        Examples
+        --------
+        >>> from zero_sum_sequences import AdditiveSequenceSpace, FiniteAdditiveGroup
+        >>> S = AdditiveSequenceSpace(FiniteAdditiveGroup.cyclic_product(4))
+        >>> atoms = S.enumerate_atom_catalogue()
+        >>> layers = atoms.length_sets_by_minimum(3, symmetry=True)
+        >>> sorted(tuple(sorted(L)) for L in layers[2])
+        [(2,), (2, 3), (2, 4)]
+        >>> A = layers[2][frozenset({2, 4})]
+        >>> len(A), sorted(A.length_set())
+        (8, [2, 4])
+        """
+
+        from ._length_sets import length_sets_by_minimum
+
+        bound = _non_negative_integer(bound, name="bound")
+        return length_sets_by_minimum(self, bound, symmetry)
+
     # divisors
 
     def divisors(

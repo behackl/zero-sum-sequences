@@ -45,9 +45,43 @@ True
 so the cache solves even fewer. Passing the catalogue to the cache means
 atoms are looked up rather than searched for each product.
 
-## Save the results
+## Distinct length sets by minimum
 
-Long computations can be saved and continued later. The cache file is
+If you want one example per length set rather than counts of ordered
+pairs, use {py:meth}`~zero_sum_sequences.AtomCatalogue.length_sets_by_minimum`.
+The bound is on the **minimum**, not on the other lengths in each set.
+
+```{doctest}
+>>> layers = atoms.length_sets_by_minimum(3, symmetry=True)
+>>> [len(layers[k]) for k in range(4)]
+[1, 1, 4, 5]
+>>> {tuple(sorted(L)) for L in layers[2]} == set(counts)
+True
+>>> A = layers[2][frozenset({2, 3, 4, 5})]
+>>> len(A), sorted(A.length_set())
+(10, [2, 3, 4, 5])
+```
+
+Each example minimizes the number of terms in the sequence. As usual,
+the atom $0$ is excluded. To allow it, take the union of layer $k$ with
+the translates $j+L$ for all $L$ in layer $k-j$, $1\le j\le k$:
+every zero term contributes exactly one factor.
+
+The search extends products, not tuples of factors. Every prefix of a
+shortest factorization is itself shortest, so only products with minimum
+$k-1$ need to be extended by one atom for layer $k$. With symmetry,
+extending one representative by **all** atoms covers the entire orbit
+because the catalogue is closed under the group. The search shares
+length sets of remainders across all products. This saves repeated work
+but requires memory for the distinct products and remainders. For a
+restricted support, use a subgroup preserving the catalogue or leave
+symmetry off.
+
+## Save individual cache queries
+
+For the ordered-pair calculation above, save the cache to reuse solved
+products later. The batch search uses its own temporary tables and does
+not populate this cache. The cache file is
 bound to the catalogue by a digest, so it can only be loaded with the same
 catalogue.
 
