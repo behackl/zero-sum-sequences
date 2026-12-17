@@ -29,4 +29,5 @@ uvx marimo edit --sandbox tutorial.py
 ```
 
 A <a href="tutorial/tutorial.ipynb" download>Jupyter version</a> is also
-available.
+available. In Jupyter, change the minimum in the slider cell and rerun
+that cell and the next one to update the examples.

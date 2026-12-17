@@ -548,14 +548,19 @@ def _(c2_c4_catalogue):
 
 @app.cell
 def _(mo):
-    minimum = mo.ui.slider(2, 4, value=2, show_value=True, label="Shortest factorization length")
-    minimum
+    minimum = mo.ui.slider(
+        2, 4, value=2, show_value=True, label="Shortest factorization length"
+    )
+    # Jupyter cannot display a marimo slider.
+    _interactive = mo.running_in_notebook() and not mo.cli_args().get("static")
+    minimum if _interactive else None
     return (minimum,)
 
 
 @app.cell
 def _(layers, minimum):
     examples = layers[minimum.value]
+    print("Minimum:", minimum.value)
     print("Distinct length sets:", len(examples))
     for _lengths in sorted(examples, key=sorted):
         _example = examples[_lengths]
@@ -567,7 +572,8 @@ def _(layers, minimum):
 def _(mo):
     mo.md(r"""
     Each row gives one example with as few terms as possible, without
-    the term $0$. Move the slider from 2 to 3. Can you spot the translate
+    the term $0$. Move the slider from 2 to 3 (in Jupyter, change `value=2`
+    to `value=3` and rerun the two cells above). Can you spot the translate
     $\{3,5,6\}$ of $\{2,4,5\}$? Can you find a length set that is
     **not** a translate of any set in the preceding layer?
     """)
