@@ -101,6 +101,15 @@ set and number of terms. This requires the catalogue to be closed under
 the group. For a restricted support, use a subgroup preserving the
 catalogue or leave symmetry off.
 
+The argument works for **any fixed order**. When the bound is at least
+3 and symmetry reduces the catalogue, the search can choose the order
+greedily. Each orbit covers the products of two
+atoms (up to symmetry) that can be written with a factor in that orbit.
+At each step it picks the orbit covering the most still-uncovered products
+per atom in the orbit. This gives many products a low extension limit
+without putting too many individual atoms first. If the preliminary
+pair search would be too expensive, it keeps catalogue order.
+
 Within a layer the search groups products by number of terms, which
 automorphisms preserve. It only has to remove duplicates within each
 batch. The final layer runs from the longest sequences to the shortest:

@@ -24,6 +24,8 @@ from .automorphisms import _resolve_symmetry
 _MAX_CHOICES = 2_000_000
 _MAX_IMAGES = 2_000_000
 _MAX_SUPPORTS = 32_768
+_MAX_PAIR_WORK = 100_000  # orbit-atom pairs in the optional ordering pass
+_ALIAS_LIMIT = 8_192  # stop adding aliases when a size table reaches this many keys
 
 
 def _term_blocks(terms, group):
@@ -161,6 +163,25 @@ class _PackedAction:
         return best | min(map(images.__getitem__, indices))
 
 
+def _greedy_order(orbits, canonical):
+    """Prefer orbits covering many new two-atom products per atom tried."""
+
+    # Fix one factor up to symmetry; the other must range over all atoms.
+    atoms = [u for orbit in orbits for u in orbit]
+    covers = {
+        i: {canonical(orbit[0] + u) for u in atoms}
+        for i, orbit in enumerate(orbits)
+    }
+    ordered = []
+    while covers:
+        i = max(covers, key=lambda j: (len(covers[j]) / len(orbits[j]), -len(orbits[j])))
+        ordered.append(orbits[i])
+        covered = covers.pop(i)
+        for remaining in covers.values():
+            remaining.difference_update(covered)
+    return ordered
+
+
 class _Search:
     """One fixed packing and length DP for all products through the bound."""
 
@@ -188,12 +209,15 @@ class _Search:
             orbits[self.canonical(packed)].append(packed)
             for term in atom.support:
                 self.by_term[shifts[term] // self.width].append(packed)
-        # Catalogue order puts shorter atoms first, so visiting sizes in
-        # insertion order also visits the orbits in increasing rank order.
-        self.by_size = defaultdict(list)
-        for rank, orbit in enumerate(orbits.values()):
-            self.by_size[orbit[0] % self.modulus].append((rank, orbit))
-        self.orbit_count = len(orbits)
+        self.orbits = list(orbits.values())
+        # Any fixed order works. Only pay for the pair heuristic when
+        # extending pairs, and bound its work and storage up front.
+        if (
+            bound >= 3
+            and 1 < len(orbits) < len(catalogue)
+            and len(orbits) * len(catalogue) <= _MAX_PAIR_WORK
+        ):
+            self.orbits = _greedy_order(self.orbits, self.canonical)
         self.ones = self.guards >> (self.width - 1)
         self.pivots = {}
         self.pivot_entries = 0
@@ -229,11 +253,19 @@ class _Search:
         for atom in atoms:
             difference = raised - atom
             if difference & guards == guards:
-                rest = self.canonical(difference ^ guards)
-                memo = self.memo[rest % self.modulus]
-                known = memo.get(rest)
+                # An exact repeat needs no group action. Keep aliases in
+                # the same size table so they expire with the canonical keys.
+                raw = difference ^ guards
+                memo = self.memo[raw % self.modulus]
+                known = memo.get(raw)
                 if known is None:
-                    known = memo[rest] = self._length_bits(rest)
+                    rest = self.canonical(raw)
+                    if rest != raw:
+                        known = memo.get(rest)
+                    if known is None:
+                        known = memo[rest] = self._length_bits(rest)
+                    if rest != raw and len(memo) < _ALIAS_LIMIT:
+                        memo[raw] = known
                 bits |= known
         bits <<= 1
         return self.length_sets.setdefault(bits, bits)
@@ -249,10 +281,11 @@ class _Search:
         # can be released once its last batch has been consumed.
         groups = {n: sorted(row.items(), reverse=True) for n, row in frontier.items()}
         batches = defaultdict(list)
-        for m, orbits in self.by_size.items():
+        for rank, orbit in enumerate(self.orbits):
+            m = orbit[0] % self.modulus
             for n, row in groups.items():
-                if orbits[0][0] <= row[0][0]:
-                    batches[n + m].append((orbits, row))
+                if rank <= row[0][0]:
+                    batches[n + m].append((rank, orbit, row))
         return batches
 
     def _candidates(self, batches):
@@ -261,19 +294,18 @@ class _Search:
         # are sorted by decreasing limit; stop at the first ineligible one.
         canonical = self.canonical
         candidates = {}
-        for orbits, groups in batches:
-            for rank, orbit in orbits:
-                for limit, prefixes in groups:
-                    if rank > limit:
-                        break
-                    for s in prefixes:
-                        for u in orbit:
-                            candidates.setdefault(canonical(s + u), rank)
+        for rank, orbit, groups in batches:
+            for limit, prefixes in groups:
+                if rank > limit:
+                    break
+                for s in prefixes:
+                    for u in orbit:
+                        candidates.setdefault(canonical(s + u), rank)
         return candidates
 
     def run(self, bound):
         result = {0: {frozenset({0}): self.space()}}
-        frontier = {0: {self.orbit_count: [0]}}
+        frontier = {0: {len(self.orbits): [0]}}
         for k in range(1, bound + 1):
             # The limit is the least orbit rank among all factors in all
             # shortest factorizations. Remove a factor U attaining it.

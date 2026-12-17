@@ -62,15 +62,23 @@ With $r$ product representatives and $a$ catalogue atoms, there are at
 most $ra$ extensions. The [orbit order](how-to/families.md#why-the-search-is-exhaustive)
 skips redundant extensions even without symmetry. With `symmetry=True`
 the search also identifies automorphic products before solving them.
-It reuses results for common remainders. For each support, it chooses
-one term covered by the fewest catalogue atoms on that support and
-caches the list of those atoms. Every factorization must use at least
-one of them. All caches are local to the call; separate calls start over.
+For each support, it chooses one term covered by the fewest catalogue
+atoms on that support and caches the list of those atoms. Every
+factorization must use at least one of them.
+
+An exact repeat of a remainder needs no symmetry computation if it is
+already in the cache. To make such hits more likely, small cache tables
+also store the result under the original remainder, not just its orbit
+representative. These extra entries are optional and expire with the
+table for that number of terms. All caches are local to the call.
 
 For example, over $C_2\oplus C_6$ (252 atoms, 12 automorphisms), the
 search with symmetry has 57,789 product representatives at minimum 3.
 Extending all of them by every atom would require 14,562,828 extensions.
-Ordering the orbits reduces this to 3,907,926 before removing duplicates.
+Using catalogue order reduces this to 3,907,926. Choosing the order
+greedily from products of two atoms reduces it to 1,854,932 before
+removing duplicates. These counts measure the work of generating the
+fourth layer, not the cost of factoring the remaining products.
 See the [benchmark instructions](https://github.com/behackl/zero-sum-sequences/blob/main/benchmarks/README.md#length-sets-by-minimum)
 to measure runtime and peak memory on your machine.
 

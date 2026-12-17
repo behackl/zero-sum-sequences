@@ -116,8 +116,7 @@ def test_extension_limits_cover_every_product_orbit(symmetry):
 
     # Enumerate independently of prefix limits. Order by length first,
     # then least orbit rank, so first visits give the exact expected limits.
-    ranked = sorted((rank, u) for row in search.by_size.values()
-                    for rank, orbit in row for u in orbit)
+    ranked = [(rank, u) for rank, orbit in enumerate(search.orbits) for u in orbit]
     assert len(ranked) == len(atoms)
     expected = {}
     for k in range(1, 4):
@@ -125,6 +124,29 @@ def test_extension_limits_cover_every_product_orbit(symmetry):
             state = search.canonical(sum(u for _, u in factors))
             expected.setdefault(state, factors[0][0])
     assert seen == expected
+
+
+def test_pair_order_skips_extensions_without_changing_witnesses(monkeypatch):
+    from zero_sum_sequences import _length_sets
+
+    class CountingSearch(_length_sets._Search):
+        extensions = 0
+
+        def _candidates(self, batches):
+            self.extensions += sum(
+                len(orbit) * len(prefixes)
+                for rank, orbit, groups in batches
+                for limit, prefixes in groups if rank <= limit
+            )
+            return super()._candidates(batches)
+
+    atoms = catalogue(2, 4)
+    group = atoms.space.automorphism_group()
+    greedy = CountingSearch(atoms, 4, group)
+    monkeypatch.setattr(_length_sets, "_MAX_PAIR_WORK", 0)
+    fallback = CountingSearch(atoms, 4, group)
+    assert greedy.run(4) == fallback.run(4)
+    assert greedy.extensions < fallback.extensions
 
 
 def test_leading_zero_filter_matches_full_group_scan():
@@ -157,6 +179,7 @@ def test_cache_eviction_preserves_results(monkeypatch):
     monkeypatch.setattr(_length_sets, "_MAX_CHOICES", 1)
     monkeypatch.setattr(_length_sets, "_MAX_IMAGES", 1)
     monkeypatch.setattr(_length_sets, "_MAX_SUPPORTS", 1)
+    monkeypatch.setattr(_length_sets, "_ALIAS_LIMIT", 0)
     assert atoms.length_sets_by_minimum(2, symmetry=True) == expected
 
 
