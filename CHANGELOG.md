@@ -13,9 +13,10 @@ minor releases may contain breaking changes; they are listed first.
   page. They point to the companion article (arXiv:2611.21699), which
   introduces the package.
 - `AtomCatalogue.length_sets_by_minimum(bound, symmetry=False)` enumerates
-  distinct length sets through a given minimum, with a shortest example
-  for each. The search batches products by number of terms, shares
-  remainders across products and can identify products up to automorphism.
+  distinct length sets through a given minimum. For each set it returns
+  a sequence with as few terms as possible. The search supports symmetry,
+  skips redundant extensions using atom orbits and shares factorization
+  results across products.
 
 ## [0.3.2] - 2026-11-17
 

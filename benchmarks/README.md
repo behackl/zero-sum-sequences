@@ -38,35 +38,44 @@ does not include other benchmarks. From the repository root on macOS or
 Linux:
 
 ```sh
-for bound in 3 4; do
-    uv run --locked python - "$bound" <<'PY'
+benchmark_layers() {
+    uv run --locked python - "$@" <<'PY'
 import resource
 import sys
 import time
 
 from zero_sum_sequences import AdditiveSequenceSpace, FiniteAdditiveGroup
 
+bound, *moduli = map(int, sys.argv[1:])
 start = time.perf_counter()
-S = AdditiveSequenceSpace(FiniteAdditiveGroup.cyclic_product(2, 6))
+S = AdditiveSequenceSpace(FiniteAdditiveGroup.cyclic_product(*moduli))
 atoms = S.enumerate_atom_catalogue()
-layers = atoms.length_sets_by_minimum(int(sys.argv[1]), symmetry=True)
+layers = atoms.length_sets_by_minimum(bound, symmetry=True)
 elapsed = time.perf_counter() - start
 rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 peak_mb = rss * (1 if sys.platform == "darwin" else 1024) / 1e6
-print(f"bound {sys.argv[1]}: {elapsed:.2f} s, {peak_mb:.0f} MB peak RSS")
+print(f"{moduli}, bound {bound}: {elapsed:.2f} s, {peak_mb:.0f} MB peak RSS")
 
 # Check examples separately, outside the measurement.
 for examples in layers.values():
     for lengths, sequence in examples.items():
         assert sequence.length_set(atom_catalogue=atoms) == lengths
 PY
-done
+}
+
+benchmark_layers 3 2 6
+benchmark_layers 4 2 6
+benchmark_layers 3 4 4
+benchmark_layers 4 2 2 4
 ```
 
+Each case lists the minimum bound followed by the cyclic group orders.
 The timing includes catalogue and automorphism group construction.
-Checking examples verifies realizability, not completeness. The small
-exhaustive comparisons in `tests/test_length_sets_by_minimum.py` check
-both coverage and minimality of the example sizes.
+The two groups of order 16 exercise different symmetry costs: their
+largest term orbits have 12 and 8 elements, respectively. Checking the
+examples verifies realizability, not completeness. The small exhaustive
+comparisons in `tests/test_length_sets_by_minimum.py` check product
+coverage, extension limits and minimality of the example sizes.
 
 ## Operations benchmark
 

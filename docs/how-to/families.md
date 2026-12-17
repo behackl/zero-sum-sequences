@@ -80,17 +80,35 @@ True
 
 ### Why the search is exhaustive
 
-Write a shortest factorization of length $k$ as $BU$, where $U$ is the
-last atom. Then $\min\mathsf L(B)=k-1$: a shorter factorization of $B$
-would shorten the original one. Thus it suffices to extend products
-from layer $k-1$ by one atom and retain those with minimum $k$.
+Order the atom orbits, treating each atom as its own orbit without
+symmetry. For each product $A$, let $r(A)$ be the **least** orbit rank
+of any atom appearing in **any** shortest factorization of $A$.
+The empty product allows every rank. To extend $B$, the search tries
+only atoms of rank at most $r(B)$.
+
+Why is this enough? Take a shortest factorization of $A=BU$ in which
+$U$ has rank $r(A)$. The remaining factors form a shortest factorization
+of $B$, since shortening it would shorten the original one. Moreover,
+$r(B)\ge r(A)$: otherwise appending $U$ to a shortest factorization of
+$B$ containing a lower-ranked atom would contradict the choice of $U$.
+Thus the search reaches $A$ and finds its exact rank limit as well.
+It still computes **all** factorization lengths without rank restrictions.
 
 With symmetry, choose an automorphism $\varphi$ taking $B$ to its stored
-representative. Extending that representative by **all** catalogue atoms
-includes $\varphi(U)$, so the search reaches $\varphi(BU)$, with the same
-length set and number of terms as $BU$. This requires the catalogue to
-be closed under the group. For a restricted support, use a subgroup
-preserving the catalogue or leave symmetry off.
+representative. The search tries every atom in each eligible orbit,
+including $\varphi(U)$, so it reaches $\varphi(A)$ with the same length
+set and number of terms. This requires the catalogue to be closed under
+the group. For a restricted support, use a subgroup preserving the
+catalogue or leave symmetry off.
+
+The argument works for **any fixed order**. When the bound is at least
+3 and symmetry reduces the catalogue, the search can choose the order
+greedily. Each orbit covers the products of two
+atoms (up to symmetry) that can be written with a factor in that orbit.
+At each step it picks the orbit covering the most still-uncovered products
+per atom in the orbit. This gives many products a low extension limit
+without putting too many individual atoms first. If the preliminary
+pair search would be too expensive, it keeps catalogue order.
 
 Within a layer the search groups products by number of terms, which
 automorphisms preserve. It only has to remove duplicates within each
