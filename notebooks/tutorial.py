@@ -526,6 +526,57 @@ def _(A, AutomorphismAction, C2xC4, c2_c4_catalogue, group):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ### 10.1. Which length sets occur?
+
+    In Section 9 we started with $AB$ and found $\mathsf L(AB)=\{2,4,5\}$.
+    Now reverse the question: which length sets have a given minimum,
+    and what sequences realize them?
+
+    The complete catalogue for $C_2\oplus C_4$ is small enough to search
+    through minimum 4. Automorphisms preserve length sets, so we can
+    use one product per orbit. The bound applies to the **shortest**
+    factorization, not to the largest number in the length set.
+    """)
+    return
+
+
+@app.cell
+def _(c2_c4_catalogue):
+    layers = c2_c4_catalogue.length_sets_by_minimum(4, symmetry=True)
+    return (layers,)
+
+
+@app.cell
+def _(mo):
+    minimum = mo.ui.slider(2, 4, value=2, show_value=True, label="Shortest factorization length")
+    minimum
+    return (minimum,)
+
+
+@app.cell
+def _(layers, minimum):
+    examples = layers[minimum.value]
+    print("Distinct length sets:", len(examples))
+    for _lengths in sorted(examples, key=sorted):
+        _example = examples[_lengths]
+        print(f"{sorted(_lengths)}: {_example}")
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Each row gives one example with as few terms as possible, without
+    the term $0$. Move the slider from 2 to 3. Can you spot the translate
+    $\{3,5,6\}$ of $\{2,4,5\}$? Can you find a length set that is
+    **not** a translate of any set in the preceding layer?
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 11. Atoms on a prescribed support
 
     Pass `support=G0` to enumerate only atoms whose terms belong to a subset

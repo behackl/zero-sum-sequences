@@ -26,27 +26,30 @@ set cannot be detected this way.
 
 ## What is feasible
 
-Single runs of version 0.3.1 on one core of a 2024 laptop (Apple M4).
-Other machines differ; a desktop with an AMD Ryzen 7 7700X took 10–30%
-longer. Memory is given where it exceeds a few hundred megabytes.
+The following are single runs on an Apple M4 with Python 3.13.2
+(commit `fe67672`). Times vary with system load. To repeat these cases,
+run `python -m benchmarks.benchmark_operations --large --repeat 1`
+from the repository root with the package installed.
 
-| Computation | Time | Memory |
-|---|---:|---:|
-| all atoms of $C_5^2$ (31 028) or $C_3^3$ (27 911) | 0.3 s | |
-| all atoms of $C_6^2$ (390 860) | 6 s | 0.4 GB |
-| all atoms of $C_7^2$ (9.5 million) | 4–5 min | 8 GB |
-| length set of a product of two atoms, $C_3^3$, with catalogue | < 1 ms | |
-| length set of $(AB)^6$, $\lvert AB\rvert=14$, $C_3^3$ | 0.6 s | |
-| $\eta(C_3^3)$, $\eta(C_7^2)$ | 1 s, 7 s | |
-| $\mathsf s(C_3^3)$, $\mathsf s(C_6^2)$ | 5 s, 2.5 min | 1 GB |
-| $\eta$ or $\mathsf s$ of $C_2^5$ | > 10 min | |
+| Computation | Wall time |
+|---|---:|
+| All atoms of $C_4^2$ (1,106) | 27 ms |
+| All atoms of $C_5^2$ (31,028) | 0.94 s |
+| All atoms of $C_3^3$ (27,911) | 0.89 s |
+| Length sets of 100 products of three atoms over $C_3^3$, with catalogue | 2.0 s |
+| $\eta(C_3^3)$ | 2.1 s |
+| $\mathsf s(C_4^2)$ | 88 ms |
 
-The atoms are usually the limit: their number grows rapidly with the
-group, and a catalogue must fit in memory. A
-[restricted support](how-to/support.md) avoids the full catalogue.
-Factorizations get expensive with the length and multiplicities of the
-sequence, not with the group. Zero-sum constants search all sequences
-avoiding the condition, up to symmetry, and grow quickly with the order.
+For larger searches, earlier measurements on the same machine (version
+0.3.1) give a sense of scale. Enumerating all atoms of $C_6^2$ took 6 s
+and 0.4 GB; for $C_7^2$ it took 4–5 min and 8 GB. Computing
+$\mathsf s(C_6^2)$ took about 2.5 min, and computing $\eta$ or
+$\mathsf s$ for $C_2^5$ took over 10 min.
+
+A catalogue must fit in memory. A [restricted support](how-to/support.md)
+avoids building the full catalogue. For a single factorization query,
+the length and multiplicities of the sequence also matter. Searches for
+zero-sum constants can grow quickly even with symmetry reduction.
 
 ## Enumerating length sets by minimum
 
@@ -55,6 +58,17 @@ the **fewest factors** in a product, not the number of terms or the largest
 factorization length. A single run returns every layer through the bound.
 Use the [family search](how-to/families.md#distinct-length-sets-by-minimum)
 when one shortest example per length set suffices.
+
+These measurements use `symmetry=True` on the same checkout and machine
+as above. Each row is a fresh process. Times include constructing the
+catalogue and the automorphism group; memory is peak process RSS.
+
+| Group | Minimum bound | Wall time | Peak memory |
+|---|---:|---:|---:|
+| $C_2\oplus C_6$ | 3 | 0.58 s | 43 MB |
+| $C_2\oplus C_6$ | 4 | 34 s | 103 MB |
+| $C_4^2$ | 3 | 39 s | 252 MB |
+| $C_2^2\oplus C_4$ | 4 | 134 s | 131 MB |
 
 The cost of extending layer $k-1$ is driven by the number of distinct
 **products** in that layer, not by the number of distinct length sets.
@@ -85,9 +99,10 @@ to measure runtime and peak memory on your machine.
 ## Symmetry
 
 Symmetry saves work when one representative stands for many sequences,
-but finding the representative of a sequence has a cost of its own. Over
-$C_3^3$, with 11 232 automorphisms, it takes about 5 ms per sequence,
-while the length set of a product of two atoms takes 0.2 ms. Hence:
+but finding it has a cost of its own. In the earlier measurements with
+version 0.3.1 over $C_3^3$ (11,232 automorphisms), a representative took
+about 5 ms per sequence, while the length set of a product of two atoms
+with a catalogue took 0.2 ms. Hence:
 
 - **For a family of sequences**, iterate over orbit representatives once,
   as in [Length sets for a family](how-to/families.md). Over $C_3^3$, the

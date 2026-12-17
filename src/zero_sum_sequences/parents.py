@@ -408,6 +408,8 @@ class FiniteAdditiveGroup(Generic[Element]):
         return self._group_arithmetic().negate(term)
 
     def is_finite(self) -> bool:
+        """Return ``True``, since this parent has a finite list of elements."""
+
         return True
 
     def additive_generators(self):

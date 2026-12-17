@@ -115,12 +115,16 @@ class Automorphism(Generic[Element]):
         return Automorphism(tuple(table[i] for i in other._table), self._data)
 
     def inverse(self) -> Automorphism[Element]:
+        """Return the inverse automorphism of the same parent."""
+
         inverse = [0] * len(self._table)
         for position, image in enumerate(self._table):
             inverse[image] = position
         return Automorphism(tuple(inverse), self._data)
 
     def is_identity(self) -> bool:
+        """Return whether this automorphism fixes every element of the parent."""
+
         return all(position == image for position, image in enumerate(self._table))
 
     def generator_images(self) -> tuple[Element, ...]:
@@ -250,7 +254,7 @@ class AutomorphismGroup(Generic[Element, Auto]):
         ``compose`` is given; otherwise it must be supplied.
     generators:
         A generating subset used for orbit traversals, whose cost is then
-        proportional to the orbit size.  Defaults to all elements.
+        proportional to the orbit size.  Defaults to all non-identity elements.
     key:
         Optional sort key for the elements.  Defaults to their own order.
 
@@ -429,14 +433,20 @@ class AutomorphismGroup(Generic[Element, Auto]):
 
     @property
     def identity(self) -> Auto:
+        """The group element that fixes every term."""
+
         return self._identity
 
     @property
     def elements(self) -> tuple[Auto, ...]:
+        """All group elements in iteration order, with the identity first."""
+
         return self._elements
 
     @property
     def generators(self) -> tuple[Auto, ...]:
+        """Generators in the order used by :meth:`orbit_words` and :meth:`materialize`."""
+
         return self._generators
 
     def __len__(self) -> int:
@@ -452,11 +462,21 @@ class AutomorphismGroup(Generic[Element, Auto]):
         return f"AutomorphismGroup(order={len(self)})"
 
     def compose(self, left: Auto, right: Auto) -> Auto:
+        """Return ``left ∘ right`` (apply ``right`` first).
+
+        Raises ``TypeError`` if the group has no composition callback.
+        """
+
         if self._compose is None:
             raise TypeError("this automorphism group cannot compose elements")
         return self._compose(left, right)
 
     def inverse(self, element: Auto) -> Auto:
+        """Return the inverse of ``element`` in this group.
+
+        Raises ``TypeError`` if the group has no inversion callback.
+        """
+
         if self._inverse is None:
             raise TypeError("this automorphism group cannot invert elements")
         return self._inverse(element)
@@ -494,6 +514,8 @@ class AutomorphismGroup(Generic[Element, Auto]):
     # actions
 
     def apply_term(self, element: Auto, term: Element) -> Element:
+        """Apply ``element`` to one term. For a sequence, use :meth:`apply`."""
+
         return self._apply_term(element, term)
 
     def apply(self, element: Auto, obj, *, ordered: bool = False):

@@ -79,6 +79,28 @@ eleven orbits.
 11
 ```
 
+## Which other length sets occur?
+
+We know that $\mathsf L(AB)=\{2,4,5\}$. What other length sets have
+minimum 2? Search the complete catalogue through minimum 2 and list
+the keys of the last layer:
+
+```{doctest}
+>>> layers = atoms.length_sets_by_minimum(2, symmetry=True)
+>>> sorted(map(sorted, layers[2]))
+[[2], [2, 3], [2, 3, 4], [2, 4], [2, 4, 5]]
+>>> example = layers[2][frozenset({2, 4, 5})]
+>>> len(example), sorted(example.length_set())
+(10, [2, 4, 5])
+```
+
+The bound limits the **shortest** factorization, so 5 can still occur.
+Each key is a length set. Its value is a sequence with that length set
+and as few terms as possible, excluding the term $0$. So our ten-term
+product $AB$ is already a shortest example. The
+[family search guide](how-to/families.md#distinct-length-sets-by-minimum)
+explains how symmetry saves work and how to include zeros.
+
 ## Zero-sum constants
 
 The Davenport, eta and Erdős–Ginzburg–Ziv constants are computed exactly:
@@ -94,8 +116,9 @@ The Davenport, eta and Erdős–Ginzburg–Ziv constants are computed exactly:
 9
 ```
 
-{py:func}`~zero_sum_sequences.zero_sum_constant` handles arbitrary sets of
-allowed subsequence lengths and also returns the extremal sequences.
+{py:func}`~zero_sum_sequences.zero_sum_constant` accepts any finite,
+nonempty set of positive subsequence lengths and also reports extremal
+sequences up to symmetry by default.
 
 ## Next steps
 
@@ -110,9 +133,20 @@ allowed subsequence lengths and also returns the extremal sequences.
 
 ## SageMath
 
-Compatible Sage parents, such as `GF(3)**2`, can be used directly in place
-of `FiniteAdditiveGroup`. Sage is optional; on supported platforms, the
-`sage` extra installs its runtime:
+SageMath is optional. If you already use Sage with Python 3.12 or
+newer, install the ordinary package into Sage's Python environment:
+
+```console
+sage -pip install zero-sum-sequences
+```
+
+You can then pass [Sage parents](how-to/groups.md#sagemath-parents) such
+as `GF(3)**2` directly to `AdditiveSequenceSpace`.
+
+For a separate Python environment without Sage, the `sage` extra installs
+`sagelite` with its GAP runtime. The pinned versions provide wheels for
+CPython 3.12–3.14 on Linux (glibc 2.28 or newer, x86-64 or ARM64).
+The integration tests run on Linux with Python 3.12.
 
 ```console
 python -m pip install 'zero-sum-sequences[sage]'
@@ -127,6 +161,6 @@ uv sync --locked
 uv run --locked python -m pytest
 ```
 
-Add `--extra sage` to `uv sync` for the Sage integration. The
-[benchmark guide](https://github.com/behackl/zero-sum-sequences/blob/main/benchmarks/README.md)
-describes the performance measurements.
+For the Sage integration tests, run
+`uv run --locked --extra sage python -m pytest`. To reproduce the timings,
+see the [benchmark guide](https://github.com/behackl/zero-sum-sequences/blob/main/benchmarks/README.md).
