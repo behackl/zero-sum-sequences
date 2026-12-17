@@ -2578,7 +2578,7 @@ wheels = [
 
 [[package]]
 name = "zero-sum-sequences"
-version = "0.3.2"
+version = "0.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "networkx" },
