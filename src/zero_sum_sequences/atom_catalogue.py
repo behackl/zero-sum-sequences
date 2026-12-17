@@ -181,6 +181,59 @@ class AtomCatalogue(Generic[Element]):
             and (max_length is None or len(atom) <= max_length)
         )
 
+    def length_sets_by_minimum(
+        self, bound: int, *, symmetry=False
+    ) -> dict[int, dict[frozenset[int], AdditiveSequence[Element]]]:
+        """All length sets with minimum at most ``bound``, with examples.
+
+        Parameters
+        ----------
+        bound : int
+            Nonnegative upper bound on the minimum factorization length.
+            Other lengths in the same set may exceed this bound.
+        symmetry : bool or AutomorphismGroup, optional
+            By default no symmetry is used. True identifies products under
+            the automorphism group of the space when available. An explicit
+            group is used as given. The catalogue must be closed under the
+            group used.
+
+        Returns
+        -------
+        dict
+            For every ``k`` from zero through ``bound``, ``result[k]`` maps each
+            distinct length set with minimum ``k`` (a frozenset) to a sequence
+            realizing it with as few terms as possible. Ties may be resolved
+            differently with symmetry. Layer zero maps ``{0}`` to the empty
+            sequence.
+
+        Notes
+        -----
+        Both products and their factorizations use only catalogue atoms.
+        Use a complete catalogue for the support of interest. As elsewhere,
+        the one-term atom ``0`` is excluded.
+
+        The search batches products by number of terms and shares results
+        for common remainders within this call. Even with symmetry, large
+        groups or bounds can require substantial memory.
+
+        Examples
+        --------
+        >>> from zero_sum_sequences import AdditiveSequenceSpace, FiniteAdditiveGroup
+        >>> S = AdditiveSequenceSpace(FiniteAdditiveGroup.cyclic_product(4))
+        >>> atoms = S.enumerate_atom_catalogue()
+        >>> layers = atoms.length_sets_by_minimum(3, symmetry=True)
+        >>> sorted(tuple(sorted(L)) for L in layers[2])
+        [(2,), (2, 3), (2, 4)]
+        >>> A = layers[2][frozenset({2, 4})]
+        >>> len(A), sorted(A.length_set())
+        (8, [2, 4])
+        """
+
+        from ._length_sets import length_sets_by_minimum
+
+        bound = _non_negative_integer(bound, name="bound")
+        return length_sets_by_minimum(self, bound, symmetry)
+
     # divisors
 
     def divisors(

@@ -48,8 +48,9 @@ runs in your browser, no installation needed.
   See [Atoms and factorizations](api/factorizations.rst).
 - **Catalogues and repeated queries:** enumerate atoms on a full or restricted
   support, keep stable indices, and exchange JSONL data with
-  {py:class}`~zero_sum_sequences.AtomCatalogue`. Reuse factorization results
-  through {py:class}`~zero_sum_sequences.FactorizationCache`.
+  {py:class}`~zero_sum_sequences.AtomCatalogue`. Find [all distinct length sets
+  up to a given minimum](how-to/families.md#distinct-length-sets-by-minimum)
+  or reuse individual results through {py:class}`~zero_sum_sequences.FactorizationCache`.
 - **Symmetry:** compute automorphism orbits, canonical representatives,
   stabilizers, and transporters. See [Automorphisms and orbits](api/symmetry.rst).
 - **Zero-sum constants:** compute Davenport, Erdős–Ginzburg–Ziv and eta

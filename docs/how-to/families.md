@@ -1,8 +1,9 @@
 # Length sets for a family of sequences
 
-**Goal:** the length sets of all products $AB$ of two atoms over
-$G=C_3\oplus C_3$, counted with multiplicity, without solving each of the
-$68^2$ products separately.
+**Goal:** over $G=C_3\oplus C_3$, count the length sets of products $AB$
+of two atoms without solving all $68^2$ ordered pairs separately. Then
+find the [distinct length sets by minimum](#distinct-length-sets-by-minimum)
+when counts are not needed.
 
 ## Enumerate the atoms once
 
@@ -18,8 +19,8 @@ $68^2$ products separately.
 ## Iterate over orbit representatives
 
 Automorphisms do not change length sets. Choose $A$ up to automorphism,
-then $B$ up to the automorphisms fixing $A$: every product $AB$ is then
-the image of exactly one solved pair. Orbit sizes recover the counts.
+then $B$ up to the automorphisms fixing $A$. Each ordered pair belongs
+to exactly one of the resulting orbits. Orbit sizes recover the counts.
 
 ```{doctest}
 >>> group = S.automorphism_group()
@@ -45,11 +46,67 @@ True
 so the cache solves even fewer. Passing the catalogue to the cache means
 atoms are looked up rather than searched for each product.
 
-## Save the results
+## Distinct length sets by minimum
 
-Long computations can be saved and continued later. The cache file is
-bound to the catalogue by a digest, so it can only be loaded with the same
-catalogue.
+If you want one example per length set rather than counts of ordered
+pairs, use {py:meth}`~zero_sum_sequences.AtomCatalogue.length_sets_by_minimum`.
+The bound is on the **minimum**, not on the other lengths in each set.
+
+```{doctest}
+>>> layers = atoms.length_sets_by_minimum(3, symmetry=True)
+>>> [len(layers[k]) for k in range(4)]
+[1, 1, 4, 5]
+>>> {tuple(sorted(L)) for L in layers[2]} == set(counts)
+True
+>>> A = layers[2][frozenset({2, 3, 4, 5})]
+>>> len(A), sorted(A.length_set())
+(10, [2, 3, 4, 5])
+```
+
+Each example minimizes the number of terms in the sequence. As usual,
+the atom $0$ is excluded. To allow it, take the union of layer $k$ with
+the translates $j+L$ for all $L$ in layer $k-j$, $1\le j\le k$:
+every zero term contributes exactly one factor. For example, to include
+zeros at minimum 3:
+
+```{doctest}
+>>> with_zeros = {
+...     frozenset(n + j for n in L)
+...     for j in range(4) for L in layers[3 - j]
+... }
+>>> with_zeros == set(layers[3])
+True
+```
+
+### Why the search is exhaustive
+
+Write a shortest factorization of length $k$ as $BU$, where $U$ is the
+last atom. Then $\min\mathsf L(B)=k-1$: a shorter factorization of $B$
+would shorten the original one. Thus it suffices to extend products
+from layer $k-1$ by one atom and retain those with minimum $k$.
+
+With symmetry, choose an automorphism $\varphi$ taking $B$ to its stored
+representative. Extending that representative by **all** catalogue atoms
+includes $\varphi(U)$, so the search reaches $\varphi(BU)$, with the same
+length set and number of terms as $BU$. This requires the catalogue to
+be closed under the group. For a restricted support, use a subgroup
+preserving the catalogue or leave symmetry off.
+
+Within a layer the search groups products by number of terms, which
+automorphisms preserve. It only has to remove duplicates within each
+batch. The final layer runs from the longest sequences to the shortest:
+once a batch is finished, no remaining product can have a remainder that
+long. This lets the search release cached length sets as it goes. Memory
+still depends on the sizes of the batches, the preceding layer and the
+shared remainders. See [Scope and performance](../performance.md#enumerating-length-sets-by-minimum)
+for the cost of increasing the bound.
+
+## Save individual cache queries
+
+For the ordered-pair calculation above, save the cache to reuse solved
+products later. The batch search uses its own temporary tables and does
+not populate this cache. A digest ties the file to the catalogue used to
+compute the results.
 
 ```python
 atoms.to_jsonl("atoms.jsonl")
