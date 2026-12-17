@@ -7,16 +7,28 @@ minor releases may contain breaking changes; they are listed first.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
 ### Added
 
-- A `CITATION.cff` and a "Citing" section in the README and the references
-  page. They point to the companion article (arXiv:2611.21699), which
-  introduces the package.
-- `AtomCatalogue.length_sets_by_minimum(bound, symmetry=False)` enumerates
-  distinct length sets through a given minimum. For each set it returns
-  a sequence with as few terms as possible. The search supports symmetry,
-  skips redundant extensions using atom orbits and shares factorization
-  results across products.
+- `AtomCatalogue.length_sets_by_minimum(bound, *, symmetry=False)` enumerates
+  distinct length sets whose minimum is at most `bound`. It groups them by
+  minimum and returns a sequence with as few terms as possible for each
+  set. The search shares factorization results across products and can use
+  automorphism orbits to skip redundant extensions.
+- Getting started and the interactive tutorial show how to explore length
+  sets over `C₂ ⊕ C₄` and look up examples. The family search guide explains
+  when enumeration is complete, and the performance guide gives timings and
+  peak memory measurements.
+- `CITATION.cff` and the citation instructions in the README and references
+  page point to the companion article (arXiv:2611.21699).
+
+### Changed
+
+- The API reference now documents all public methods and properties of
+  `FiniteAdditiveGroup`, `Automorphism` and `AutomorphismGroup`.
+- The installation guide distinguishes using an existing SageMath
+  environment from installing the optional `sage` extra.
 
 ## [0.3.2] - 2026-11-17
 
@@ -228,7 +240,8 @@ First release as a standalone package: sequences over configurable additive
 parents, factorization queries, exhaustive atom catalogue enumeration,
 automorphism orbits, and optional SageMath integration.
 
-[Unreleased]: https://github.com/behackl/zero-sum-sequences/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/behackl/zero-sum-sequences/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/behackl/zero-sum-sequences/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/behackl/zero-sum-sequences/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/behackl/zero-sum-sequences/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/behackl/zero-sum-sequences/compare/v0.2.0...v0.3.0

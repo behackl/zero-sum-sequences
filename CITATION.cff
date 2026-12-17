@@ -13,7 +13,7 @@ authors:
     given-names: Benjamin
     orcid: "https://orcid.org/0000-0003-2998-9599"
     affiliation: University of Graz
-version: 0.3.2
+version: 0.4.0
 license: MIT
 url: "https://zero-sum-sequences.readthedocs.io/"
 repository-code: "https://github.com/behackl/zero-sum-sequences"
