@@ -95,6 +95,60 @@ def test_last_layer_and_intermediate_layer_have_identical_witnesses():
     assert short == {k: long[k] for k in short}
 
 
+@pytest.mark.parametrize("symmetry", [False, True])
+def test_extension_limits_cover_every_product_orbit(symmetry):
+    # Comparing just the witnesses could miss a lost product if another
+    # product of the same size has the same length set. Record first visits.
+    from zero_sum_sequences._length_sets import _Search
+
+    class RecordingSearch(_Search):
+        def _candidates(self, batches):
+            candidates = super()._candidates(batches)
+            for state, rank in candidates.items():
+                seen.setdefault(state, rank)
+            return candidates
+
+    atoms = catalogue(2, 4)
+    group = atoms.space.automorphism_group() if symmetry else None
+    search = RecordingSearch(atoms, 3, group)
+    seen = {}
+    search.run(3)
+
+    # Enumerate independently of prefix limits. Order by length first,
+    # then least orbit rank, so first visits give the exact expected limits.
+    ranked = sorted((rank, u) for row in search.by_size.values()
+                    for rank, orbit in row for u in orbit)
+    assert len(ranked) == len(atoms)
+    expected = {}
+    for k in range(1, 4):
+        for factors in combinations_with_replacement(ranked, k):
+            state = search.canonical(sum(u for _, u in factors))
+            expected.setdefault(state, factors[0][0])
+    assert seen == expected
+
+
+def test_leading_zero_filter_matches_full_group_scan():
+    from random import Random
+
+    from zero_sum_sequences._length_sets import _Search
+
+    atoms = catalogue(4, 4)
+    group = atoms.space.automorphism_group()
+    search = _Search(atoms, 4, group)
+    shifts = {t: i * search.width for i, t in enumerate(search.terms)}
+    images = [tuple(shifts[group.apply_term(g, t)] for t in search.terms) for g in group]
+    rng = Random(23)
+    # Reuse supports with different multiplicities, including ties on the
+    # leading block that must be resolved using the remaining terms.
+    for size in range(len(shifts) + 1):
+        support = rng.sample(range(len(shifts)), size)
+        for bound in (1, 2, 4, 6):
+            counts = {i: rng.randint(1, bound) for i in support}
+            state = sum(n << (i * search.width) for i, n in counts.items())
+            expected = min(sum(n << p[i] for i, n in counts.items()) for p in images)
+            assert search.canonical(state) == expected
+
+
 def test_cache_eviction_preserves_results(monkeypatch):
     from zero_sum_sequences import _length_sets
 
@@ -102,6 +156,7 @@ def test_cache_eviction_preserves_results(monkeypatch):
     expected = atoms.length_sets_by_minimum(2, symmetry=True)
     monkeypatch.setattr(_length_sets, "_MAX_CHOICES", 1)
     monkeypatch.setattr(_length_sets, "_MAX_IMAGES", 1)
+    monkeypatch.setattr(_length_sets, "_MAX_SUPPORTS", 1)
     assert atoms.length_sets_by_minimum(2, symmetry=True) == expected
 
 

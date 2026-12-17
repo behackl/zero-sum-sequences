@@ -58,18 +58,21 @@ when one shortest example per length set suffices.
 
 The cost of extending layer $k-1$ is driven by the number of distinct
 **products** in that layer, not by the number of distinct length sets.
-With $r$ product representatives and $a$ catalogue atoms, the search
-considers $ra$ extensions before removing duplicates. With `symmetry=True`
-it identifies automorphic products before solving them. It also reuses
-results for their common remainders. The symmetry tables and remainder
-cache are local to the call; separate calls start over.
+With $r$ product representatives and $a$ catalogue atoms, there are at
+most $ra$ extensions. The [orbit order](how-to/families.md#why-the-search-is-exhaustive)
+skips redundant extensions even without symmetry. With `symmetry=True`
+the search also identifies automorphic products before solving them.
+It reuses results for common remainders. For each support, it chooses
+one term covered by the fewest catalogue atoms on that support and
+caches the list of those atoms. Every factorization must use at least
+one of them. All caches are local to the call; separate calls start over.
 
-For example, over $C_2\oplus C_6$ (252 atoms, 12 automorphisms), a run
-through minimum 3 took 0.6 s and 41 MB; through minimum 4 it took 14 s and
-123 MB. These are separate runs with symmetry enabled on an Apple M4
-(Python 3.13, including catalogue construction, peak process memory).
+For example, over $C_2\oplus C_6$ (252 atoms, 12 automorphisms), the
+search with symmetry has 57,789 product representatives at minimum 3.
+Extending all of them by every atom would require 14,562,828 extensions.
+Ordering the orbits reduces this to 3,907,926 before removing duplicates.
 See the [benchmark instructions](https://github.com/behackl/zero-sum-sequences/blob/main/benchmarks/README.md#length-sets-by-minimum)
-to reproduce the measurements.
+to measure runtime and peak memory on your machine.
 
 ## Symmetry
 

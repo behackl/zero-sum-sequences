@@ -17,6 +17,11 @@ minor releases may contain breaking changes; they are listed first.
   for each. The search batches products by number of terms, shares
   remainders across products and can identify products up to automorphism.
 
+### Changed
+
+- `length_sets_by_minimum` skips redundant extensions by ordering atom
+  orbits and reuses support information in symmetry and divisor searches.
+
 ## [0.3.2] - 2026-11-17
 
 A documentation release with no code or API changes.

@@ -23,6 +23,7 @@ from .automorphisms import _resolve_symmetry
 # Auxiliary caches only: dropping entries costs time, never coverage.
 _MAX_CHOICES = 2_000_000
 _MAX_IMAGES = 2_000_000
+_MAX_SUPPORTS = 32_768
 
 
 def _term_blocks(terms, group):
@@ -54,11 +55,11 @@ class _PackedAction:
         shifts = {t: i * width for i, t in enumerate(low + high)}
         self.permutations = []
         self.high_images = []
+        self.leading = {}
         self.high_shifts = tuple(shifts[t] for t in reversed(high))
         # Distinct automorphisms often agree on the low block. Store only
         # distinct restrictions and project minimizing indices onto them.
         restrictions = {}
-        self.restriction = []
         for g in group:
             perm = tuple(shifts[_immutable_term(group.apply_term(g, t))] for t in low + high)
             if not low:
@@ -67,9 +68,9 @@ class _PackedAction:
             # Compare images as tuples, most significant field first. Each
             # output coordinate reads from its preimage under g.
             inverse = {shift: i for i, shift in enumerate(reversed(perm))}
-            self.high_images.append(itemgetter(*(inverse[s] for s in self.high_shifts)))
+            image = itemgetter(*(inverse[s] for s in self.high_shifts))
             key = perm[:len(low)]
-            self.restriction.append(restrictions.setdefault(key, len(restrictions)))
+            self.high_images.append((image, restrictions.setdefault(key, len(restrictions))))
         self.low_permutations = tuple(restrictions)
         self.choices = {}
         self.images = {}
@@ -87,6 +88,26 @@ class _PackedAction:
         ]
         return tuple(sum(n << p[i] for i, n in counts) for p in permutations)
 
+    def _leading_images(self, counts):
+        # A minimum must start with as many zero fields as possible.
+        # Only this initial run is decided by the support: after it,
+        # multiplicities matter, even before the next zero.
+        support = tuple(map(bool, counts))
+        options = self.leading.get(support)
+        if options is None:
+            if not any(support):
+                return self.high_images
+            zeros = [image(support).index(True) for image, _ in self.high_images]
+            longest = max(zeros)
+            options = [action for action, n in zip(self.high_images, zeros) if n == longest]
+            if (
+                len(self.leading) >= _MAX_SUPPORTS
+                or len(self.leading) * len(self.high_images) >= _MAX_IMAGES
+            ):
+                self.leading.clear()
+            self.leading[support] = options
+        return options
+
     def _choice(self, high):
         if len(self.choices) >= _MAX_CHOICES:
             self.choices.clear()
@@ -102,9 +123,9 @@ class _PackedAction:
         # automorphisms. Store only the input we actually encountered.
         field = (1 << self.width) - 1
         counts = tuple((high >> shift) & field for shift in self.high_shifts)
-        least = counts  # the identity is among the images
+        least = counts  # The identity gives an upper bound even if filtered out.
         minimizing = set()
-        for image, index in zip(self.high_images, self.restriction):
+        for image, index in self._leading_images(counts):
             value = image(counts)
             if value < least:
                 least = value
@@ -160,25 +181,52 @@ class _Search:
                 self.canonical = _PackedAction(group, low, high, self.width).canonical
         shifts = {t: i * self.width for i, t in enumerate(self.terms)}
         self.guards = sum(1 << (s + self.width - 1) for s in shifts.values())
-        self.atoms = defaultdict(list)
+        orbits = defaultdict(list)
         self.by_term = [[] for _ in self.terms]
         for atom in catalogue:
             packed = sum(n << shifts[t] for t, n in atom._items)
-            self.atoms[len(atom)].append(packed)
+            orbits[self.canonical(packed)].append(packed)
             for term in atom.support:
                 self.by_term[shifts[term] // self.width].append(packed)
+        # Catalogue order puts shorter atoms first, so visiting sizes in
+        # insertion order also visits the orbits in increasing rank order.
+        self.by_size = defaultdict(list)
+        for rank, orbit in enumerate(orbits.values()):
+            self.by_size[orbit[0] % self.modulus].append((rank, orbit))
+        self.orbit_count = len(orbits)
+        self.ones = self.guards >> (self.width - 1)
+        self.pivots = {}
+        self.pivot_entries = 0
         self.memo = defaultdict(dict)
         self.memo[0][0] = 1  # bit j means a factorization of length j
         self.length_sets = {}  # intern the few distinct bitsets across states
 
+    def _pivot(self, support):
+        # Every factorization covers every present term. Choose the term
+        # covered by the fewest atoms supported here, before testing their
+        # multiplicities. All products with this support can reuse the list.
+        # Expand each set guard bit to a field of ones.
+        allowed = (support << 1) - (support >> (self.width - 1))
+        rows = (row for i, row in enumerate(self.by_term)
+                if support & (1 << ((i + 1) * self.width - 1)))
+        atoms = min(([a for a in row if a & allowed == a] for row in rows), key=len)
+        if len(self.pivots) >= _MAX_SUPPORTS or self.pivot_entries >= _MAX_IMAGES:
+            self.pivots.clear()
+            self.pivot_entries = 0
+        self.pivots[support] = atoms
+        self.pivot_entries += len(atoms)
+        return atoms
+
     def _length_bits(self, state):
-        # Every factorization covers the first present term. Removing one
-        # such atom reduces the problem to a (possibly shared) remainder.
-        first = ((state & -state).bit_length() - 1) // self.width
         guards = self.guards
         raised = state | guards
+        # Subtracting one leaves the guard set exactly in nonzero fields.
+        support = (raised - self.ones) & guards
+        atoms = self.pivots.get(support)
+        if atoms is None:
+            atoms = self._pivot(support)
         bits = 0
-        for atom in self.by_term[first]:
+        for atom in atoms:
             difference = raised - atom
             if difference & guards == guards:
                 rest = self.canonical(difference ^ guards)
@@ -196,32 +244,55 @@ class _Search:
             t: (state >> (i * self.width)) & field for i, t in enumerate(self.terms)
         })
 
+    def _batches(self, frontier):
+        # Group prefixes of a given size by their rank limit. Each list
+        # can be released once its last batch has been consumed.
+        groups = {n: sorted(row.items(), reverse=True) for n, row in frontier.items()}
+        batches = defaultdict(list)
+        for m, orbits in self.by_size.items():
+            for n, row in groups.items():
+                if orbits[0][0] <= row[0][0]:
+                    batches[n + m].append((orbits, row))
+        return batches
+
+    def _candidates(self, batches):
+        # Visit atoms by increasing orbit rank, so the first extension
+        # reaching a product gives its least rank. Groups of prefixes
+        # are sorted by decreasing limit; stop at the first ineligible one.
+        canonical = self.canonical
+        candidates = {}
+        for orbits, groups in batches:
+            for rank, orbit in orbits:
+                for limit, prefixes in groups:
+                    if rank > limit:
+                        break
+                    for s in prefixes:
+                        for u in orbit:
+                            candidates.setdefault(canonical(s + u), rank)
+        return candidates
+
     def run(self, bound):
         result = {0: {frozenset({0}): self.space()}}
-        frontier = {0: [0]}
-        canonical = self.canonical
+        frontier = {0: {self.orbit_count: [0]}}
         for k in range(1, bound + 1):
-            # Any prefix of a shortest factorization is itself shortest.
-            # Extending representatives by *all* atoms covers every orbit
-            # because the catalogue is closed under the group.
-            batches = defaultdict(list)
-            for n, prefixes in frontier.items():
-                for m, atoms in self.atoms.items():
-                    batches[n + m].append((prefixes, atoms))
-            frontier = defaultdict(list)
+            # The limit is the least orbit rank among all factors in all
+            # shortest factorizations. Remove a factor U attaining it.
+            # The remaining factorization is shortest and its product has
+            # limit >= rank(U), since appending U would otherwise give a
+            # shortest factorization with a smaller rank. Thus extending
+            # only up to the limit finds every product and its exact limit.
+            # Under symmetry U may move, but stays in the same orbit.
+            batches = self._batches(frontier)
+            frontier = defaultdict(lambda: defaultdict(list))
             witnesses = {}
             # Automorphisms preserve the number of terms, so deduplication
             # is local to a batch. Every proper remainder has fewer terms:
             # in the last layer, descending order lets us retire whole
             # memo tables and never cache new roots.
             for size in sorted(batches, reverse=True):
-                candidates = {
-                    canonical(s + u)
-                    for prefixes, atoms in batches.pop(size)
-                    for s in prefixes for u in atoms
-                }
+                candidates = self._candidates(batches.pop(size))
                 memo = self.memo.pop(size, {}) if k == bound else self.memo[size]
-                for state in candidates:
+                for state, limit in candidates.items():
                     bits = memo.get(state)
                     if bits is None:
                         bits = self._length_bits(state)
@@ -230,7 +301,7 @@ class _Search:
                     if bits & -bits != 1 << k:
                         continue
                     if k < bound:
-                        frontier[size].append(state)
+                        frontier[size][limit].append(state)
                     if bits not in witnesses or (size, state) < witnesses[bits]:
                         witnesses[bits] = size, state
                 del candidates, memo
