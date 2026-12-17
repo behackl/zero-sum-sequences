@@ -117,6 +117,7 @@ def export_tutorial(destination: Path) -> None:
     _run(
         "-m", "marimo", "export", "ipynb", str(NOTEBOOK),
         "-o", str(destination / "tutorial.ipynb"), "--include-outputs", "--force",
+        "--", "--static", "1",
     )
 
     commit = _commit()

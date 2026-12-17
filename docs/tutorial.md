@@ -14,8 +14,9 @@ It takes you from a first sequence to the main computations:
 4. The factorization graph, drawn with NetworkX
 5. All atoms over $C_2\oplus C_4$, and a catalogue for reuse
 6. Automorphism orbits
-7. Atoms on a prescribed support in $C_3^3$
-8. Zero-sum constants for a group of your choice
+7. Distinct length sets by minimum, with a slider to explore examples
+8. Atoms on a prescribed support in $C_3^3$
+9. Zero-sum constants for a group of your choice
 
 ## Run it locally
 
@@ -28,4 +29,5 @@ uvx marimo edit --sandbox tutorial.py
 ```
 
 A <a href="tutorial/tutorial.ipynb" download>Jupyter version</a> is also
-available.
+available. In Jupyter, change the minimum in the slider cell and rerun
+that cell and the next one to update the examples.
